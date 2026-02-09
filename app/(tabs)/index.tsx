@@ -1,98 +1,121 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
-
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+import { View, FlatList, StyleSheet, Text, StatusBar, SafeAreaView } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { useState, useCallback } from 'react';
+import MovieCard from '../../components/MovieCard';
+import { getMovies, Movie } from '../../utils/storage';
 
 export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+  const [movies, setMovies] = useState<Movie[]>([]);
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+  useFocusEffect(
+    useCallback(() => {
+      getMovies().then(setMovies);
+    }, [])
+  );
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <StatusBar barStyle="light-content" />
+      
+      {/* ส่วนหัวของหน้า */}
+      <View style={styles.headerContainer}>
+        <View>
+          <Text style={styles.brandText}>PREMIUM</Text>
+          <Text style={styles.headerTitle}>MOVIE LIST</Text>
+        </View>
+        <View style={styles.accentLine} />
+      </View>
+
+      {/* รายการภาพยนตร์ */}
+      <FlatList
+        data={movies}
+        keyExtractor={(item) => item.id}
+        contentContainerStyle={styles.listContent}
+        showsVerticalScrollIndicator={false}
+        renderItem={({ item }) => (
+          <View style={styles.cardWrapper}>
+            <MovieCard title={item.title} image={item.image} />
+          </View>
+        )}
+        ListEmptyComponent={
+          <View style={styles.emptyState}>
+            <Text style={styles.emptyText}>ไม่มีภาพยนตร์ในคลัง</Text>
+            <Text style={styles.emptySubText}>ลองเพิ่มหนังใหม่จากหน้า Add Show ดูสิ!</Text>
+          </View>
+        }
+      />
+
+      <View style={styles.footer}>
+         <Text style={styles.footerText}>CINEMA ARCHIVE v1.0</Text>
+      </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  container: {
+    flex: 1,
+    backgroundColor: '#000', // ดำสนิทแบบห้องมืด
   },
-  stepContainer: {
-    gap: 8,
+  headerContainer: {
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    paddingBottom: 15,
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+  },
+  brandText: {
+    color: '#C4C4C4',
+    fontSize: 10,
+    fontWeight: '900',
+    letterSpacing: 4,
+    marginBottom: -2,
+  },
+  headerTitle: {
+    color: '#FFF',
+    fontSize: 28,
+    fontWeight: '800',
+    letterSpacing: -0.5,
+  },
+  accentLine: {
+    width: 50,
+    height: 4,
+    backgroundColor: '#C4C4C4',
+    borderRadius: 2,
     marginBottom: 8,
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  listContent: {
+    paddingHorizontal: 16,
+    paddingBottom: 40,
+  },
+  cardWrapper: {
+    marginBottom: 20, // เพิ่มระยะห่างระหว่างการ์ด
+    // หาก MovieCard ของคุณยังไม่มีเงา สามารถเพิ่ม Shadow ตรงนี้ได้
+  },
+  emptyState: {
+    marginTop: 100,
+    alignItems: 'center',
+  },
+  emptyText: {
+    color: '#FFF',
+    fontSize: 18,
+    fontWeight: '600',
+  },
+  emptySubText: {
+    color: '#666',
+    fontSize: 14,
+    marginTop: 8,
+  },
+  footer: {
+    paddingVertical: 15,
+    borderTopWidth: 1,
+    borderTopColor: '#111',
+  },
+  footerText: {
+    color: '#222',
+    fontSize: 10,
+    textAlign: 'center',
+    letterSpacing: 2,
   },
 });
